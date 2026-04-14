@@ -33,15 +33,30 @@ const vito_req = http.request(vito_options, (res) => {
 
             const tomorrow = new Date();
             tomorrow.setDate(tomorrow.getDate() + 1);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
 
             const d = String(tomorrow.getDate()).padStart(2, '0');
             const m = String(tomorrow.getMonth() + 1).padStart(2, '0');
             const y = tomorrow.getFullYear();
             const tomorrowStr = `${d}/${m}/${y}`;
 
-            console.log(`\n--- Pengingat Tugas (Deadline: ${tomorrowStr}) ---`);
-
             const tomorrowTasks = vito_tasks.filter(t => t.tanggal_deadline === tomorrowStr);
+            const overdueTasks = vito_tasks.filter(t => {
+                if (t.selesai) return false;
+                const [td, tm, ty] = t.tanggal_deadline.split('/');
+                const deadlineDate = new Date(ty, tm - 1, td);
+                return deadlineDate < today;
+            });
+
+            if (overdueTasks.length > 0) {
+                console.log('\x1b[31m%s\x1b[0m', `\n!!! PERINGATAN: ADA ${overdueTasks.length} TUGAS TERLAMBAT !!!`);
+                overdueTasks.forEach(t => {
+                    console.log('\x1b[31m%s\x1b[0m', `[TERLAMBAT] - ${t.judul} (Deadline: ${t.tanggal_deadline})`);
+                });
+            }
+
+            console.log(`\n--- Pengingat Tugas (Deadline: ${tomorrowStr}) ---`);
 
             if (tomorrowTasks.length === 0) {
                 console.log('Tidak ada tugas untuk besok.');

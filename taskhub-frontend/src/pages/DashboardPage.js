@@ -143,13 +143,42 @@ export default function DashboardPage() {
         return vito_tasks;
     };
 
+    const getOverdueTasks = () => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        return vito_tasks.filter(task => {
+            if (task.selesai) return false;
+            const [d, m, y] = task.tanggal_deadline.split('/');
+            const deadlineDate = new Date(y, m - 1, d);
+            return deadlineDate < today;
+        });
+    };
+
     const displayedTasks = getFilteredTasks();
+    const overdueTasks = getOverdueTasks();
 
     return (
         <div className="dashboard-layout">
             {!isWorkingHours && (
                 <div className="badge-warning mb-4" style={{ padding: '1rem', textAlign: 'center', borderRadius: 'var(--radius-md)' }}>
                     📢 <strong>Informasi:</strong> Saat ini di luar jam kerja (08:00 - 17:00 WIB). Anda tetap dapat melihat tugas Anda.
+                </div>
+            )}
+
+            {overdueTasks.length > 0 && (
+                <div className="badge-danger mb-4" style={{ padding: '1.25rem', borderRadius: 'var(--radius-md)', border: '2px solid #ef4444', background: 'rgba(239, 68, 68, 0.1)', color: '#b91c1c' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ fontSize: '1.5rem' }}>⏰</span>
+                        <div>
+                            <strong style={{ fontSize: '1.1rem' }}>Perhatian! Ada {overdueTasks.length} tugas yang melewati tenggat waktu:</strong>
+                            <ul style={{ margin: '8px 0 0 20px', padding: 0 }}>
+                                {overdueTasks.map(t => (
+                                    <li key={t.id}>{t.judul} (Tenggat Waktu: {t.tanggal_deadline})</li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             )}
 
@@ -215,6 +244,7 @@ export default function DashboardPage() {
                                         type="date"
                                         value={form.tanggal_deadline}
                                         onChange={e => setForm({ ...form, tanggal_deadline: e.target.value })}
+                                        min={new Date().toISOString().split('T')[0]}
                                         required
                                     />
                                 </div>

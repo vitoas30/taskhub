@@ -39,7 +39,7 @@ class TaskController extends Controller
         $vito_request->validate([
             'judul'             => 'required|string|max:255',
             'deskripsi'         => 'nullable|string',
-            'tanggal_deadline'  => 'required|date_format:d/m/Y',
+            'tanggal_deadline'  => 'required|date_format:d/m/Y|after_or_equal:today',
             'prioritas'         => 'required|in:rendah,sedang,tinggi',
         ]);
 
@@ -108,9 +108,13 @@ class TaskController extends Controller
     {
         $vito_jakarta_now = Carbon::now('Asia/Jakarta');
         $vito_besok = $vito_jakarta_now->copy()->addDay()->toDateString();
+        $vito_hari_ini = $vito_jakarta_now->toDateString();
 
         $vito_tasks_reminder = Task::where('user_id', $vito_request->user()->id)
-                    ->whereDate('tanggal_deadline', $vito_besok)
+                    ->where(function($q) use ($vito_besok, $vito_hari_ini) {
+                        $q->whereDate('tanggal_deadline', $vito_besok) // Deadline besok
+                          ->orWhereDate('tanggal_deadline', '<', $vito_hari_ini); // Sudah lewat
+                    })
                     ->where('selesai', false)
                     ->get()
                     ->map(fn($vito_t) => $this->vito_formatTask($vito_t));
